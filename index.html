@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#16120f">
+    <meta name="description" content="Triptyk – ett svenskt rollspel med fokus på enkelhet och kreativitet.">
+    <title>Triptyk — ett svenskt rollspel</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='6' width='10' height='28' rx='2' fill='%23c87b50'/%3E%3Crect x='16' y='6' width='10' height='28' rx='2' fill='%23e4c69c'/%3E%3Crect x='28' y='6' width='8' height='28' rx='2' fill='%238c4436'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Kapitelmeny">
+        <a class="brand" href="./" aria-label="Triptyk startsida">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy">
+            <span class="brand-name">TRIPTYK</span>
+            <span class="brand-note">Ett svenskt rollspel</span>
+          </span>
+        </a>
+
+        <div class="sidebar-rule"></div>
+        <div class="library-heading">
+          <span class="eyebrow">INNEHÅLL</span>
+          <span class="chapter-count" id="chapter-count">8 kapitel</span>
+        </div>
+
+        <div class="search-wrap" id="search-wrap">
+          <label for="chapter-search">Sök i Triptyk</label>
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <input id="chapter-search" type="search" placeholder="Sök kapitel…" autocomplete="off">
+            <kbd>/</kbd>
+          </div>
+        </div>
+
+        <nav class="chapter-nav" id="chapter-nav" aria-label="Kapitel"></nav>
+        <div class="sidebar-footer">
+          <span class="footer-sigil" aria-hidden="true">✳</span>
+          <p>Slå tärningen.<br>Se vart berättelsen leder.</p>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button class="icon-button" id="menu-toggle" type="button" aria-label="Dölj kapitelmenyn" aria-controls="sidebar" aria-expanded="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <span class="topbar-divider"></span>
+            <span class="topbar-label">Spelboken</span>
+          </div>
+          <div class="topbar-end">
+            <span class="reading-status"><span class="status-dot"></span> Åtta kapitel</span>
+            <button class="icon-button search-toggle" id="search-toggle" type="button" aria-label="Dölj sökfältet" aria-controls="search-wrap" aria-expanded="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="reader" aria-live="polite">
+          <div class="reader-inner" id="reader-inner">
+            <div class="chapter-meta" id="chapter-meta">
+              <span class="chapter-kicker">TRIPTYK · SPELBOKEN</span>
+              <span class="meta-line" aria-hidden="true"></span>
+            </div>
+            <article class="chapter-content" id="chapter-content">
+              <div class="loading-state"><span class="loader" aria-hidden="true"></span><p>Öppnar spelboken…</p></div>
+            </article>
+            <footer class="reader-footer" id="reader-footer">
+              <span>TRIPTYK</span>
+              <span id="chapter-position"></span>
+            </footer>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="mobile-scrim" id="mobile-scrim" aria-hidden="true"></div>
+  </body>
+</html>
