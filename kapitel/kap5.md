@@ -2,6 +2,8 @@
 ## Fortsättning på Ordmagi
 ### Lista på ordmagi
 
+Två ord väljs per trollformel
+
 | `d666` | 1 Fysiska effekter | 2 Fysiska element | 3 Fysiska former | 4 Magiska effekter | 5 Magiska former | 6 Magiska element |
 |:---:|---|---|---|---|---|---|
 | 11 | Besjälande | Syra | Altar | Hämnande | Aura | Aska |
