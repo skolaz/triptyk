@@ -7,6 +7,13 @@ const chapters = [
   { id: 6, title: "Pengar och utrustning", file: "./kapitel/kap6.md" },
   { id: 7, title: "Strid och återhämtning", file: "./kapitel/kap7.md" },
   { id: 8, title: "Motståndare", file: "./kapitel/kap8.md" },
+  { id: 9, title: "Bli bättre", file: "./kapitel/kap9.md" },
+  { id: 10, title: "För spelledare", file: "./kapitel/kap10.md" },
+];
+
+const extraDocuments = [
+  { id: "varfor-tillsammans", title: "Varför håller ni ihop?", file: "./extra/varförTillsammans.md" },
+  { id: "fordjupa", title: "Fördjupa din karaktär", file: "./extra/fördjupa.md" },
 ];
 
 const elements = {
@@ -20,14 +27,23 @@ const elements = {
   search: document.querySelector("#chapter-search"),
   searchToggle: document.querySelector("#search-toggle"),
   searchWrap: document.querySelector("#search-wrap"),
+  themeToggle: document.querySelector("#theme-toggle"),
+  themeColor: document.querySelector("#theme-color"),
 };
 
 const loadedChapters = new Map();
+const loadedExtraDocuments = new Map();
 let activeChapter = null;
+let activeExtraDocument = null;
 
 function getChapterFromHash() {
   const id = Number(window.location.hash.match(/^#kapitel-(\d+)$/)?.[1]);
   return chapters.find((chapter) => chapter.id === id) ?? chapters[0];
+}
+
+function getExtraFromHash() {
+  const id = window.location.hash.match(/^#extra-(.+)$/)?.[1];
+  return extraDocuments.find((document) => document.id === id);
 }
 
 function chapterButton(chapter, currentId, query = "") {
@@ -82,19 +98,88 @@ function renderChapterList() {
 
   if (!query) {
     chapters.forEach((chapter) => elements.chapterNav.append(chapterButton(chapter, activeChapter?.id)));
+    elements.chapterNav.append(createExtraFolder());
     elements.chapterCount.textContent = `${chapters.length} kapitel`;
     return;
   }
 
   const matches = chapters.filter((chapter) => loadedChapters.get(chapter.id)?.plain.toLocaleLowerCase("sv-SE").includes(query));
-  elements.chapterCount.textContent = `${matches.length} träffar`;
+  const extraMatches = extraDocuments.filter((document) => loadedExtraDocuments.get(document.id)?.plain.toLocaleLowerCase("sv-SE").includes(query));
+  elements.chapterCount.textContent = `${matches.length + extraMatches.length} träffar`;
   matches.forEach((chapter) => elements.chapterNav.append(chapterButton(chapter, activeChapter?.id, query)));
-  if (!matches.length) {
+  extraMatches.forEach((document) => elements.chapterNav.append(extraDocumentButton(document, query)));
+  if (!matches.length && !extraMatches.length) {
     const empty = document.createElement("p");
     empty.className = "empty-search";
     empty.textContent = "Inga kapitel matchar sökningen. Prova ett annat ord.";
     elements.chapterNav.append(empty);
   }
+}
+
+function createExtraFolder() {
+  const wrapper = document.createElement("div");
+  wrapper.className = "extra-folder";
+  const isOpen = localStorage.getItem("triptyk-extra-open") === "true" || Boolean(activeExtraDocument);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "folder-toggle";
+  button.setAttribute("aria-expanded", String(isOpen));
+
+  const chevron = document.createElement("span");
+  chevron.className = "folder-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  chevron.textContent = "›";
+
+  const label = document.createElement("span");
+  label.className = "folder-label";
+  label.textContent = "Extra";
+
+  const count = document.createElement("span");
+  count.className = "folder-count";
+  count.textContent = String(extraDocuments.length);
+  button.append(chevron, label, count);
+
+  const children = document.createElement("div");
+  children.className = "extra-folder-children";
+  children.hidden = !isOpen;
+  extraDocuments.forEach((document) => children.append(extraDocumentButton(document)));
+
+  button.addEventListener("click", () => {
+    const isOpen = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!isOpen));
+    children.hidden = isOpen;
+    localStorage.setItem("triptyk-extra-open", String(!isOpen));
+  });
+
+  wrapper.append(button, children);
+  return wrapper;
+}
+
+function extraDocumentButton(extraDocument, query = "") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = query ? "chapter-link extra-link search-result" : "chapter-link extra-link";
+  button.dataset.extraId = extraDocument.id;
+  button.setAttribute("aria-current", extraDocument.id === activeExtraDocument?.id ? "page" : "false");
+
+  if (!query) {
+    const title = document.createElement("span");
+    title.className = "chapter-title";
+    title.textContent = extraDocument.title;
+    button.append(title);
+  } else {
+    const number = document.createElement("span");
+    number.className = "chapter-number";
+    number.textContent = "EXTRA";
+    const snippet = document.createElement("span");
+    snippet.className = "search-snippet";
+    addHighlightedSnippet(snippet, loadedExtraDocuments.get(document.id)?.plain ?? "", query);
+    button.append(number, snippet);
+  }
+
+  button.addEventListener("click", () => selectExtraDocument(extraDocument));
+  return button;
 }
 
 function updateActiveChapter(chapter) {
@@ -103,10 +188,17 @@ function updateActiveChapter(chapter) {
   });
 }
 
+function updateActiveExtraDocument(document) {
+  elements.chapterNav.querySelectorAll(".extra-link").forEach((button) => {
+    button.setAttribute("aria-current", String(button.dataset.extraId === document.id ? "page" : "false"));
+  });
+}
+
 function selectChapter(chapter, { updateHistory = true } = {}) {
   if (!loadedChapters.has(chapter.id)) return;
   const isNewChapter = activeChapter?.id !== chapter.id;
   activeChapter = chapter;
+  activeExtraDocument = null;
 
   if (updateHistory && window.location.hash !== `#kapitel-${chapter.id}`) {
     window.history.pushState(null, "", `#kapitel-${chapter.id}`);
@@ -122,6 +214,29 @@ function selectChapter(chapter, { updateHistory = true } = {}) {
   renderChapterList();
   updateActiveChapter(chapter);
   document.title = `${chapter.title} — Triptyk`;
+
+  if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function selectExtraDocument(extraDocument, { updateHistory = true } = {}) {
+  if (!loadedExtraDocuments.has(extraDocument.id)) return;
+  const isNewDocument = activeExtraDocument?.id !== extraDocument.id;
+  activeExtraDocument = extraDocument;
+  activeChapter = null;
+
+  if (updateHistory && window.location.hash !== `#extra-${extraDocument.id}`) {
+    window.history.pushState(null, "", `#extra-${extraDocument.id}`);
+  }
+
+  elements.meta.querySelector(".chapter-kicker").textContent = "TRIPTYK · EXTRA";
+  elements.chapterPosition.textContent = "EXTRA";
+  elements.content.replaceChildren(sanitizeMarkdown(renderMarkdown(loadedExtraDocuments.get(extraDocument.id).markdown)));
+  elements.content.classList.remove("is-entering");
+  if (isNewDocument) requestAnimationFrame(() => elements.content.classList.add("is-entering"));
+  renderChapterList();
+  updateActiveExtraDocument(extraDocument);
+  document.title = `${extraDocument.title} — Triptyk`;
 
   if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -340,21 +455,46 @@ function sanitizeMarkdown(html) {
 }
 
 async function loadChapters() {
-  const results = await Promise.all(chapters.map(async (chapter) => {
+  const chapterResults = await Promise.all(chapters.map(async (chapter) => {
     const response = await fetch(chapter.file);
     if (!response.ok) throw new Error(`${chapter.file} kunde inte läsas (${response.status}).`);
     const markdown = await response.text();
     return [chapter.id, { markdown, plain: plainText(markdown) }];
   }));
-  results.forEach(([id, content]) => loadedChapters.set(id, content));
+  chapterResults.forEach(([id, content]) => loadedChapters.set(id, content));
+
+  const extraResults = await Promise.all(extraDocuments.map(async (document) => {
+    const response = await fetch(document.file);
+    if (!response.ok) throw new Error(`${document.file} kunde inte läsas (${response.status}).`);
+    const markdown = await response.text();
+    return [document.id, { markdown, plain: plainText(markdown) }];
+  }));
+  extraResults.forEach(([id, content]) => loadedExtraDocuments.set(id, content));
+
   elements.chapterCount.textContent = `${chapters.length} kapitel`;
-  selectChapter(getChapterFromHash(), { updateHistory: false });
+  const extra = getExtraFromHash();
+  if (extra) selectExtraDocument(extra, { updateHistory: false });
+  else selectChapter(getChapterFromHash(), { updateHistory: false });
+}
+
+function setTheme(theme) {
+  const isDark = theme === "dark";
+  if (isDark) document.body.dataset.theme = "dark";
+  else delete document.body.dataset.theme;
+
+  elements.themeToggle.setAttribute("aria-label", isDark ? "Byt till dagläge" : "Byt till nattläge");
+  elements.themeToggle.setAttribute("title", isDark ? "Byt till dagläge" : "Byt till nattläge");
+  elements.themeColor.setAttribute("content", isDark ? "#24201c" : "#ffffff");
+  localStorage.setItem("triptyk-theme", isDark ? "dark" : "light");
 }
 
 elements.menuToggle.addEventListener("click", () => {
   setSidebarOpen(document.body.classList.contains("sidebar-hidden"));
 });
 elements.mobileScrim.addEventListener("click", () => setSidebarOpen(false));
+elements.themeToggle.addEventListener("click", () => {
+  setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+});
 elements.searchToggle.addEventListener("click", () => {
   const sidebarIsHidden = document.body.classList.contains("sidebar-hidden");
   if (sidebarIsHidden) {
@@ -367,7 +507,11 @@ elements.searchToggle.addEventListener("click", () => {
   setSearchOpen(isOpen);
 });
 elements.search.addEventListener("input", renderChapterList);
-window.addEventListener("popstate", () => selectChapter(getChapterFromHash(), { updateHistory: false }));
+window.addEventListener("popstate", () => {
+  const extra = getExtraFromHash();
+  if (extra) selectExtraDocument(extra, { updateHistory: false });
+  else selectChapter(getChapterFromHash(), { updateHistory: false });
+});
 window.addEventListener("keydown", (event) => {
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     event.preventDefault();
@@ -377,6 +521,8 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape" && window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
 });
+
+setTheme(localStorage.getItem("triptyk-theme") === "dark" ? "dark" : "light");
 
 loadChapters().catch((error) => {
   const message = document.createElement("div");
